@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Zubi Atom Ranker</title>
+    <style>
+        body { margin: 0; background: #000; color: #fff; font-family: sans-serif; overflow: hidden; display: flex; justify-content: center; align-items: center; height: 100vh; }
+        canvas { border: 2px solid #333; background: #050505; cursor: none; }
+        #ui { position: absolute; top: 20px; text-align: center; width: 100%; pointer-events: none; }
+        .rank-display { font-size: 50px; margin-top: 10px; }
+    </style>
+</head>
+<body>
+    <div id="ui">
+        <div style="letter-spacing: 2px;">ATOMS CATCHED</div>
+        <div id="rankIcon" class="rank-display">0️⃣</div>
+        <div id="numDisp">0</div>
+    </div>
+    <canvas id="gameCanvas"></canvas>
+
+    <script>
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        canvas.width = 800;
+        canvas.height = 500;
+
+        let atomCount = 0;
+        let gameActive = true;
+        const ATOM_SIZE = 1;
+
+        // The sequence representing how many atoms you catched
+        const rankSequence = [
+            "0️⃣", "1️⃣", "2️⃣", "3️⃣", "4️⃣", "5️⃣", "6️⃣", "7️⃣", "8️⃣", "9️⃣", "🔟", 
+            "🕚", "🕛", "🕐", "🕑", "🕒", "🕓", "🕔", "🔞", "🕖", "💷", "🕘", "🕙", "🕦", "🏪", "🕜"
+        ];
+
+        const player = { x: 400, y: 450, r: 20 };
+        const fallingAtoms = [];
+
+        function spawn() {
+            if (!gameActive) return;
+            fallingAtoms.push({
+                x: Math.random() * (canvas.width - 40) + 20,
+                y: -30,
+                speed: 3 + (atomCount * 0.1)
+            });
+            setTimeout(spawn, Math.max(300, 1000 - (atomCount * 20)));
+        }
+
+        function update() {
+            if (!gameActive) return;
+
+            for (let i = fallingAtoms.length - 1; i >= 0; i--) {
+                const a = fallingAtoms[i];
+                a.y += a.speed;
+
+                // Catch logic
+                const dist = Math.hypot(player.x - a.x, player.y - a.y);
+                if (dist < player.r + 10) {
+                    atomCount++;
+                    updateUI();
+                    fallingAtoms.splice(i, 1);
+                    continue;
+                }
+
+                // If atom falls, Code 40 (Stop)
+                if (a.y > canvas.height) {
+                    gameActive = false;
+                    document.getElementById('rankIcon').innerText = "40";
+                    document.getElementById('numDisp').innerText = "STOP - ATOM LOST";
+                }
+            }
+        }
+
+        function updateUI() {
+            document.getElementById('numDisp').innerText = atomCount;
+            // Cycle through the symbols based on count
+            const symbolIndex = atomCount % rankSequence.length;
+            document.getElementById('rankIcon').innerText = rankSequence[symbolIndex];
+        }
+
+        function draw() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            // Draw Atoms
+            fallingAtoms.forEach(a => {
+                ctx.font = "30px Arial";
+                ctx.textAlign = "center";
+                ctx.fillText("⚛️", a.x, a.y);
+                // Atom core size 1
+                ctx.fillStyle = "white";
+                ctx.fillRect(a.x - 0.5, a.y - 0.5, ATOM_SIZE, ATOM_SIZE);
+            });
+
+            // Draw Player (The Size 1 Atom is at the center)
+            ctx.beginPath();
+            ctx.arc(player.x, player.y, player.r, 0, Math.PI * 2);
+            ctx.strokeStyle = "#00ffcc";
+            ctx.stroke();
+            
+            ctx.fillStyle = "white";
+            ctx.fillRect(player.x - 0.5, player.y - 0.5, ATOM_SIZE, ATOM_SIZE);
+
+            if (gameActive) {
+                update();
+                requestAnimationFrame(draw);
+            }
+        }
+
+        canvas.addEventListener('mousemove', (e) => {
+            const rect = canvas.getBoundingClientRect();
+            player.x = e.clientX - rect.left;
+        });
+
+        spawn();
+        draw();
+    </script>
+</body>
+</html>
